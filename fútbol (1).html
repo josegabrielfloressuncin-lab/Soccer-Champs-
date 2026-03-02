@@ -1,0 +1,196 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SOCCER CHAMPS PRO</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --primary: #22c55e; --accent: #3b82f6; --text: #f8fafc; }
+        body { background: var(--bg); color: var(--text); font-family: sans-serif; margin: 0; padding: 10px; display: flex; justify-content: center; touch-action: manipulation; }
+        #app { width: 100%; max-width: 450px; }
+        .screen { display: none; animation: fadeIn 0.3s; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: var(--card); border-radius: 15px; padding: 15px; margin-bottom: 10px; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3); }
+        button { background: var(--accent); color: white; border: none; padding: 15px; border-radius: 10px; width: 100%; font-weight: bold; margin-bottom: 8px; cursor: pointer; font-size: 14px; -webkit-tap-highlight-color: transparent; }
+        input { width: 90%; padding: 12px; border-radius: 10px; border: 1px solid var(--accent); background: #000; color: #fff; margin-bottom: 15px; text-align: center; font-size: 16px; }
+        .btn-green { background: var(--primary); color: #000; }
+        .btn-red { background: #ef4444; }
+        .btn-sec { background: #334155; }
+        .flex { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; color: var(--primary); border-bottom: 2px solid #334155; padding: 5px; font-size: 12px; }
+        td { padding: 8px 5px; border-bottom: 1px solid #334155; font-size: 13px; }
+        #match-log { background: #000; height: 120px; overflow-y: auto; padding: 10px; border-radius: 10px; font-family: monospace; color: #22c55e; font-size: 11px; margin: 10px 0; border: 1px solid #334155; }
+        .goal-anim { animation: goal 0.5s infinite; color: #facc15 !important; font-weight: bold; }
+        @keyframes goal { 50% { opacity: 0.5; transform: scale(1.1); } }
+    </style>
+</head>
+<body>
+
+
+<div id="app">
+    <div id="scr-menu" class="screen">
+        <h1 style="text-align:center; color:var(--primary); margin-top:40px;">SOCCER CHAMPS</h1>
+        <div class="card" style="text-align:center">
+            <p>Escribe el nombre de tu club:</p>
+            <input type="text" id="input-team" placeholder="Ej: Mi Equipo FC">
+            <button class="btn-green" onclick="setupGame()">EMPEZAR CARRERA</button>
+        </div>
+    </div>
+
+
+    <div id="scr-dash" class="screen">
+        <div style="text-align:center"><h2 id="txt-team" style="margin:10px 0">EQUIPO FC</h2></div>
+        <div class="card flex">
+            <div>Media: <b id="val-ovr">70</b></div>
+            <div>Fondos: <b id="val-cash">$100k</b></div>
+        </div>
+        <button class="btn-green" onclick="startMatch()">⚽ JUGAR PARTIDO</button>
+        <div class="flex">
+            <button onclick="showScreen('scr-market')">🤝 MERCADO</button>
+            <button onclick="showScreen('scr-train')">💪 ENTRENAR</button>
+        </div>
+        <button class="btn-sec" onclick="showScreen('scr-table')">📊 CLASIFICACIÓN</button>
+        <button class="btn-red" style="padding:8px; font-size:11px; margin-top:20px; opacity:0.6" onclick="resetGame()">BORRAR PARTIDA</button>
+    </div>
+
+
+    <div id="scr-table" class="screen">
+        <h2>📊 LIGA ELITE</h2>
+        <div class="card">
+            <table>
+                <thead><tr><th>Club</th><th>PJ</th><th>PTS</th></tr></thead>
+                <tbody id="league-body"></tbody>
+            </table>
+        </div>
+        <button class="btn-sec" onclick="showScreen('scr-dash')">VOLVER</button>
+    </div>
+
+
+    <div id="scr-market" class="screen">
+        <h2>🤝 MERCADO</h2>
+        <div class="card">
+            <button class="btn-green" onclick="getCanterano()">SACAR CANTERANO ($30k)</button>
+            <p style="font-size:12px; color:gray; margin-top:15px">Fichajes:</p>
+            <div class="flex" style="border-top:1px solid #334155; padding-top:10px">
+                <span>⭐ Crack (OVR 88)</span>
+                <button style="width:auto; padding:5px 10px" onclick="buy(88, 120)">$120k</button>
+            </div>
+        </div>
+        <button class="btn-sec" onclick="showScreen('scr-dash')">VOLVER</button>
+    </div>
+
+
+    <div id="scr-train" class="screen">
+        <h2>💪 ENTRENAMIENTO</h2>
+        <div class="card">
+            <p>Sube la media de tus jugadores.</p>
+            <button class="btn-green" onclick="trainTeam()">MEJORAR EQUIPO ($40k)</button>
+        </div>
+        <button class="btn-sec" onclick="showScreen('scr-dash')">VOLVER</button>
+    </div>
+
+
+    <div id="scr-match" class="screen">
+        <h2 style="text-align:center">EN VIVO</h2>
+        <div class="card" style="text-align:center">
+            <div id="m-time" style="color:var(--accent); font-weight:bold">0'</div>
+            <div class="flex" style="justify-content:center; gap:5px; margin-top:10px;">
+                <div style="flex:1"><span id="m-name-h" style="font-size:11px; font-weight:bold"></span><br><span id="m-score-h" style="font-size:45px; font-weight:bold">0</span></div>
+                <div style="font-size:30px; margin-top:15px">:</div>
+                <div style="flex:1"><span id="m-name-a" style="font-size:11px; font-weight:bold"></span><br><span id="m-score-a" style="font-size:45px; font-weight:bold">0</span></div>
+            </div>
+            <div id="match-log">Esperando...</div>
+            <button id="btn-match-end" style="display:none" onclick="showScreen('scr-dash')">FINALIZAR</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    let db;
+    const defaultData = {
+        team: "Tu Club", cash: 100, ovr: 70, started: false,
+        league: [
+            {n: "Tu Club", pj: 0, pts: 0, s: "🛡️", ovr: 70},
+            {n: "FC Barcelona", pj: 0, pts: 0, s: "🔵🔴", ovr: 85},
+            {n: "Real Madrid", pj: 0, pts: 0, s: "⚪🟡", ovr: 86},
+            {n: "Bayern Múnich", pj: 0, pts: 0, s: "🔴🔵⚪", ovr: 84},
+            {n: "Manchester City", pj: 0, pts: 0, s: "🔵⚪", ovr: 88},
+            {n: "Juventus", pj: 0, pts: 0, s: "⚪⚫", ovr: 82},
+            {n: "Boca Juniors", pj: 0, pts: 0, s: "🔵🟡", ovr: 78}
+        ]
+    };
+
+
+    function save() { localStorage.setItem('soccerSave_v1', JSON.stringify(db)); }
+    function load() {
+        const saved = localStorage.getItem('soccerSave_v1');
+        db = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
+        if(!db.started) showScreen('scr-menu'); else showScreen('scr-dash');
+    }
+    function resetGame() { if(confirm("¿Borrar partida?")) { localStorage.clear(); location.reload(); } }
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        updateUI();
+        if(id === 'scr-table') renderTable();
+    }
+    function setupGame() {
+        let name = document.getElementById('input-team').value;
+        db.team = name.trim() || "Honor FC";
+        db.league[0].n = db.team;
+        db.started = true;
+        save();
+        showScreen('scr-dash');
+    }
+    function updateUI() {
+        if(!db) return;
+        document.getElementById('txt-team').innerText = db.team;
+        document.getElementById('val-ovr').innerText = db.ovr;
+        document.getElementById('val-cash').innerText = `$${db.cash}k`;
+        db.league[0].ovr = db.ovr;
+    }
+    function renderTable() {
+        const body = document.getElementById('league-body');
+        db.league.sort((a,b) => b.pts - a.pts);
+        body.innerHTML = "";
+        db.league.forEach(e => { body.innerHTML += `<tr><td>${e.s} ${e.n}</td><td>${e.pj}</td><td><b>${e.pts}</b></td></tr>`; });
+    }
+    function buy(ovr, cost) { if(db.cash >= cost) { db.cash -= cost; db.ovr = Math.round((db.ovr + ovr)/1.9); save(); updateUI(); alert("¡Fichado!"); } else alert("Sin dinero"); }
+    function getCanterano() { if(db.cash >= 30) { db.cash -= 30; db.ovr += 2; save(); updateUI(); alert("+2 OVR!"); } else alert("Sin dinero"); }
+    function trainTeam() { if(db.cash >= 40) { db.cash -= 40; db.ovr += 2; save(); updateUI(); alert("¡Mejorados!"); } else alert("Sin dinero"); }
+    function startMatch() {
+        showScreen('scr-match');
+        let rival; do { rival = db.league[Math.floor(Math.random() * db.league.length)]; } while (rival.n === db.team);
+        let h = 0, a = 0, t = 0;
+        const log = document.getElementById('match-log');
+        const sh = document.getElementById('m-score-h');
+        const sa = document.getElementById('m-score-a');
+        const btn = document.getElementById('btn-match-end');
+        document.getElementById('m-name-h').innerText = db.team;
+        document.getElementById('m-name-a').innerText = rival.n;
+        btn.style.display = "none";
+        log.innerHTML = "¡Rueda el balón!";
+        sh.innerText = 0; sa.innerText = 0;
+        const timer = setInterval(() => {
+            t += 10; document.getElementById('m-time').innerText = t + "'";
+            if(Math.random() * 100 < (db.ovr / 7.5)) { h++; sh.innerText = h; sh.classList.add('goal-anim'); setTimeout(()=>sh.classList.remove('goal-anim'), 600); log.innerHTML += `<br>⚽ Gol de ${db.team}!`; } 
+            else if(Math.random() * 100 < (rival.ovr / 8.5)) { a++; sa.innerText = a; sa.classList.add('goal-anim'); setTimeout(()=>sa.classList.remove('goal-anim'), 600); log.innerHTML += `<br>❌ Gol de ${rival.n}...`; }
+            log.scrollTop = log.scrollHeight;
+            if(t >= 90) { clearInterval(timer); btn.style.display = "block"; processLeague(rival.n, h, a); }
+        }, 500);
+    }
+    function processLeague(rivalName, h, a) {
+        let me = db.league.find(e => e.n === db.team);
+        me.pj++;
+        if(h > a) { me.pts += 3; db.cash += 25; } else if(h === a) { me.pts += 1; db.cash += 10; }
+        db.league.forEach(e => { if(e.n !== db.team) { e.pj++; if(Math.random() > 0.5) e.pts += 3; else if(Math.random() > 0.8) e.pts += 1; } });
+        save();
+    }
+    load();
+</script>
+</body>
+</html>
+```
